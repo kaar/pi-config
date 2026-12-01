@@ -1,10 +1,15 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { existsSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { closeSync, existsSync, mkdirSync, openSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const BACKUP_REPO_PATH = join(homedir(), "Dev", "agent-sessions");
+const LOG_DIR = join(homedir(), ".pi", "logs");
 const BACKUP_TIMEOUT_MS = 30_000;
+const LOCK_WAIT_SECONDS = "35";
 
 export default function (pi: ExtensionAPI) {
   const script = join(BACKUP_REPO_PATH, "scripts", "copy-pi-sessions.sh");
@@ -13,17 +18,30 @@ export default function (pi: ExtensionAPI) {
     if (event.reason !== "quit" || ctx.mode !== "tui" || !ctx.sessionManager.getSessionFile()) return;
     if (!existsSync(script)) return;
 
-    const result = await pi.exec(
-      "env",
-      ["GIT_TERMINAL_PROMPT=0", "GH_PROMPT_DISABLED=1", script],
-      { cwd: BACKUP_REPO_PATH, timeout: BACKUP_TIMEOUT_MS },
-    );
+    const worker = fileURLToPath(new URL("./session-backup/worker.cjs", import.meta.url));
+    const lockFile = join(LOG_DIR, "session-backup.lock");
+    const [command, ...lockArgs] = process.platform === "darwin"
+      ? ["/usr/bin/lockf", "-k", "-t", LOCK_WAIT_SECONDS, lockFile]
+      : ["flock", "-w", LOCK_WAIT_SECONDS, lockFile];
 
-    if (result.code !== 0) {
-      const detail = result.killed
-        ? "The backup timed out."
-        : result.stderr.trim().split("\n").at(-1) || `The backup exited with code ${result.code}.`;
-      console.error(`Pi session backup failed: ${detail}`);
+    try {
+      mkdirSync(LOG_DIR, { recursive: true, mode: 0o700 });
+      const log = openSync(join(LOG_DIR, "session-backup.log"), "a", 0o600);
+      try {
+        const job = spawn(command, [...lockArgs, process.execPath, worker, script, String(BACKUP_TIMEOUT_MS)], {
+          cwd: BACKUP_REPO_PATH,
+          detached: true,
+          env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1" },
+          stdio: ["ignore", log, log],
+        });
+        // Wait only for launch so Pi can report spawn errors before it exits.
+        await once(job, "spawn");
+        job.unref();
+      } finally {
+        closeSync(log);
+      }
+    } catch (error) {
+      console.error(`Could not start Pi session backup: ${error}`);
     }
   });
 }

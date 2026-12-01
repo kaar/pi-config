@@ -5,9 +5,6 @@
       "auth": {
         "provider": "radius"
       }
-    },
-    "cloudflare": {
-      "url": "https://mcp.cloudflare.com/mcp"
     }
   }
 }

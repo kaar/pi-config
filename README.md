@@ -49,6 +49,7 @@ Interactive sub-agent management (experimental, under evaluation).
 - **todos** - Todo management within sessions
 - **openrouter** - Account credits, current-key usage, app/model spending, and key budgets. See the commands below.
 - **skill-usage** - `/skill-usage [days]` reports how often each skill was used, from Pi session history. See below.
+- **session-backup** - On interactive quit, runs the backup script in `~/Dev/agent-sessions` if it exists. The script sends unencrypted Pi session files to the private backup repository. The extension skips temporary sessions and gives the script 30 seconds before it times out.
 - **herdr** - `/herdr-fork [task]` forks the saved session into a new Herdr tab. `/herdr-handoff [goal]` generates a continuation prompt through OpenRouter and submits it to a fresh Pi session in a new tab. Both commands preserve source focus, model, and thinking level. Generation runs in the background. See [agent/extensions/herdr/README.md](agent/extensions/herdr/README.md).
 
 ### OpenRouter usage commands

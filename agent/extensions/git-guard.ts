@@ -5,11 +5,12 @@
  * Use /git-guard off or /git-guard on to change protection for this session.
  *
  * File guarding (write/edit):
+ *  - Blocks changes inside any .git directory, including via symlinks.
  *  - Allows canonical /tmp, /var/folders, and current-project .agents trees.
  *  - Rechecks exempt paths on every call so inner symlinks cannot escape.
  *  - Prompts when target file is in a different git repository than cwd.
  *  - Prompts when target file is not tracked by git (staged or committed).
- *  - In non-interactive mode, blocks by default. Does nothing outside git repos.
+ *  - In non-interactive mode, blocks by default. Only the .git block applies outside git repos.
  *
  * Bash guarding:
  *  - Blocks interactive git commands that would hang waiting for an editor,
@@ -66,6 +67,11 @@ function containsPath(root: string | null, path: string | null): boolean {
   if (!root || !path) return false;
   const fromRoot = relative(root, path);
   return fromRoot !== ".." && !fromRoot.startsWith(`..${sep}`) && !isAbsolute(fromRoot);
+}
+
+function isGitMetadataPath(path: string | null): boolean {
+  // Lowercase because macOS treats .GIT and .git as the same directory.
+  return path?.toLowerCase().split(sep).includes(".git") ?? false;
 }
 
 const temporaryRoots = ["/tmp", "/var/folders"].filter(existsSync).map(canonicalPath);
@@ -150,6 +156,9 @@ export default function(pi: ExtensionAPI) {
   ): Promise<{ block: true; reason: string } | undefined> {
     const abs = resolve(ctx.cwd, filePath);
     const canonical = canonicalPath(abs);
+    if (isGitMetadataPath(abs) || isGitMetadataPath(canonical)) {
+      return { block: true, reason: `Blocked ${toolName}: "${filePath}" is inside .git` };
+    }
     const isTemporary = temporaryRoots.some((root) => containsPath(root, canonical));
     const cwdRoot = isTemporary ? null : await getGitRoot(ctx.cwd);
     if (isTemporary || (cwdRoot && containsPath(canonicalPath(join(cwdRoot, ".agents")), canonical))) {

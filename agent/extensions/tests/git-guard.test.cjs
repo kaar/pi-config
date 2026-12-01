@@ -212,18 +212,23 @@ test('slash command disables and restores all Git Guard checks', async (t) => {
     { cwd: f.cwd, hasUI: false },
   );
   const commands = ['git reset --hard', 'git commit', 'cp untracked.md tracked.md'];
+  const files = ['untracked.md', '.git/config'];
 
   await f.command('off', ctx);
   assert.equal(statuses.get('git-guard'), 'Git Guard OFF');
   for (const command of commands) assert.equal(await bash(command), undefined);
-  for (const tool of ['write', 'edit']) assert.equal(await checkFile(f, tool, 'untracked.md'), undefined);
+  for (const tool of ['write', 'edit']) {
+    for (const file of files) assert.equal(await checkFile(f, tool, file), undefined);
+  }
   assert.equal(f.execCalls.length, 0);
   assert.equal((await bash(commands[0], createHarness()))?.block, true, 'fresh runtime starts enabled');
 
   await f.command('on', ctx);
   assert.equal(statuses.get('git-guard'), undefined);
   for (const command of commands) assert.equal((await bash(command))?.block, true);
-  for (const tool of ['write', 'edit']) assert.equal((await checkFile(f, tool, 'untracked.md'))?.block, true);
+  for (const tool of ['write', 'edit']) {
+    for (const file of files) assert.equal((await checkFile(f, tool, file))?.block, true);
+  }
 });
 
 test('status queries, invalid arguments, and headless commands do not disable Git Guard', async () => {
@@ -239,6 +244,19 @@ test('status queries, invalid arguments, and headless commands do not disable Gi
 });
 
 for (const tool of ['write', 'edit']) {
+  test(tool + ': blocks paths inside .git', async (t) => {
+    const f = fileFixture(t);
+    fs.symlinkSync(path.join(f.cwd, '.git'), path.join(f.cwd, 'metadata'), 'dir');
+    for (const target of ['.git/config', '.GIT/config', 'metadata/config', path.join(f.external, '.git', 'config')]) {
+      const result = await checkFile(f, tool, target, unexpectedUI);
+      assert.equal(result?.block, true, target);
+      assert.match(result.reason, /is inside \.git/, target);
+    }
+    for (const target of ['.gitignore', '.github/workflow.yml', 'backup.git/config']) {
+      assert.equal(await checkFile(f, tool, target, unexpectedUI), undefined, target);
+    }
+  });
+
   test(tool + ': temporary roots bypass approval and Git discovery', async (t) => {
     const f = fileFixture(t);
     for (const root of [f.tmp, f.folders]) {

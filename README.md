@@ -48,6 +48,7 @@ Interactive sub-agent management (experimental, under evaluation).
 - **git-guard** - Safety checks for destructive git operations
 - **todos** - Todo management within sessions
 - **openrouter** - Account credits, current-key usage, app/model spending, and key budgets. See the commands below.
+- **skill-usage** - `/skill-usage [days]` reports how often each skill was used, from Pi session history. See below.
 - **herdr** - `/herdr-fork [task]` forks the saved session into a new Herdr tab. `/herdr-handoff [goal]` generates a continuation prompt through OpenRouter and submits it to a fresh Pi session in a new tab. Both commands preserve source focus, model, and thinking level. Generation runs in the background. See [agent/extensions/herdr/README.md](agent/extensions/herdr/README.md).
 
 ### OpenRouter usage commands
@@ -63,6 +64,26 @@ Interactive sub-agent management (experimental, under evaluation).
 Analytics default to seven rolling days and accept 1-30 days. Reports show at most 20 groups, sorted by spending. App groups use existing OpenRouter attribution. Requests without attribution appear as `Unknown`.
 
 Account credits and management reports require `OPENROUTER_MANAGEMENT_KEY`. Current-key usage requires `OPENROUTER_API_KEY`. Management calls only read data. A failed summary request does not hide the other summary report.
+
+### Skill usage command
+
+`/skill-usage [days]` shows one row per used skill with total, explicit, and model uses and the last-used date, sorted by total. The window defaults to 90 days and accepts any positive whole number. A final line lists loaded skills with no uses in the window.
+
+The command scans the session files under `~/.pi/agent/sessions/` that were modified inside the window. Three signals count:
+
+- Explicit: a user message that starts with an expanded `/skill:name` block.
+- Model: a `read` tool call of a path that ends in `<name>/SKILL.md`.
+- Model: a `read` inside a codemode script (`nestedCalls`) of a path that ends in `<name>/SKILL.md`.
+
+A skill counts at most once per user prompt. If one prompt has both an explicit and a model signal for a skill, the use counts as explicit. Prompts copied into forked sessions count once.
+
+Known limitations:
+
+- No filters. Automated callers such as `pi-ai-commit`, print-mode sessions, and skill authoring sessions all count.
+- Reads of a `SKILL.md` while editing a skill count as model use. Failed reads count too.
+- Reads through `bash`, such as `cat .../SKILL.md`, do not count.
+- Only stored session history counts. Deleted sessions and other harnesses are not included.
+- The "never used" line covers only skills loaded in the current session. Project skills of other repositories are not listed.
 
 ## Prompts
 

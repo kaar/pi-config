@@ -10,8 +10,7 @@
   ],
   "packages": [
     "npm:pi-web-access",
-    "../../GitHub/kaar/morpheus/pi-server/extensions/pi-bridge",
-    "npm:@plannotator/pi-extension"
+    "../../GitHub/kaar/morpheus/pi-server/extensions/pi-bridge"
   ],
   "theme": "dark",
   "terminal": {

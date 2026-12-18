@@ -142,6 +142,15 @@ for (const command of [
   'git merge feature',
   'git rebase --continue',
   'git add x && git rebase --continue',
+  'git merge',
+  'git merge;git log',
+  'git merge&&git log',
+  '(git merge)',
+  '`git merge`',
+  'git rebase --continue;git log',
+  'git rebase --continue&&git status',
+  'git tag -a v1',
+  'git tag -a;',
 ]) {
   test(`still blocks interactive git commands: ${command}`, async () => {
     const result = await check(command);
@@ -149,6 +158,22 @@ for (const command of [
     assert.equal(result.reason, 'Blocked: interactive git command');
   });
 }
+
+for (const command of [
+  'git merge-base HEAD origin/master',
+  'git merge-tree HEAD feature',
+  'git diff --stat $(git merge-base HEAD origin/master)',
+  'git diff --stat $(git merge-base HEAD origin/master 2>/dev/null || git merge-base HEAD master)..HEAD',
+  'git status; git branch --show-current; git log --oneline master..HEAD 2>/dev/null || git log --oneline -10; echo ---; gh pr view --json number,title,body,baseRefName,url 2>&1 | head -50; echo ---; git diff --stat $(git merge-base HEAD origin/master 2>/dev/null || git merge-base HEAD master)..HEAD',
+]) {
+  test(`allows read-only merge-base commands: ${command}`, async () => {
+    assert.equal(await check(command), undefined);
+  });
+}
+
+test('allows annotated tags with a combined message flag', async () => {
+  assert.equal(await check('git tag -am msg v1'), undefined);
+});
 
 test('allows commits with a message without approval', async () => {
   assert.equal(await check('git commit -m "test"'), undefined);

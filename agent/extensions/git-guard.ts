@@ -28,9 +28,9 @@ const COMMIT_PATTERN = /git\s+commit/;
 const COMMIT_MESSAGE_SOURCE_PATTERN = /(?:^|\s)(-m|--message|-F|--file|-C|--reuse-message|--no-edit)(?:\s|=|$)/;
 
 const INTERACTIVE_GIT_PATTERNS: RegExp[] = [
-  /git\s+merge(?!.*(--no-edit|-m|-F|--file))/,
+  /git\s+merge(?![\w-])(?!.*(--no-edit|-m|-F|--file))/,
   /^(?![\s\S]*(?:GIT_EDITOR|core\.editor))[\s\S]*git\s+rebase\s+--continue/,
-  /git\s+tag\s+(-a|--annotate|-s|--sign)(?!.*(-m|--message|-F|--file))/,
+  /git\s+tag\s+(-a|--annotate|-s|--sign)(?![\w-])(?!.*(-m|--message|-F|--file))/,
 ];
 
 const DESTRUCTIVE_GIT_PATTERNS: RegExp[] = [

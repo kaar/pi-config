@@ -17,15 +17,15 @@
     "hyperlinks": false
   },
   "enabledModels": [
-    "anthropic/claude-opus-5-5",
-    "anthropic/claude-sonnet-5-5",
+    "anthropic/claude-opus-5-6",
+    "anthropic/claude-sonnet-5-6",
     "anthropic/claude-fable-5-2",
     "openai-codex/gpt-6.2-sol",
     "openrouter/~moonshotai/kimi-latest",
     "openrouter/~deepseek/deepseek-flash-latest",
     "openai-codex/gpt-6.3-astra",
     "radius/gemini-4-neon",
-    "radius/claude-opus-5-5",
+    "radius/claude-opus-5-6",
     "radius/deepseek-v4.1-flash-1214"
   ],
   "extensionChangelogVersions": {
